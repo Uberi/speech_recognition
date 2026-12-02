@@ -660,6 +660,8 @@ class Recognizer(AudioSource):
 
         result_format = 'detailed'
         access_token, expire_time = getattr(self, "azure_cached_access_token", None), getattr(self, "azure_cached_access_token_expiry", None)
+        if getattr(self, "azure_cached_access_token_source", None) != (key, location):  # the cached token was issued for another key or region, so it can't be used here
+            expire_time = None
         allow_caching = True
         try:
             from time import (
@@ -691,6 +693,7 @@ class Recognizer(AudioSource):
             if allow_caching:
                 # save the token for the duration it is valid for
                 self.azure_cached_access_token = access_token
+                self.azure_cached_access_token_source = (key, location)
                 self.azure_cached_access_token_expiry = start_time + 600  # according to https://docs.microsoft.com/en-us/azure/cognitive-services/Speech-Service/rest-apis#authentication, the token expires in exactly 10 minutes
 
         wav_data = audio_data.get_wav_data(
