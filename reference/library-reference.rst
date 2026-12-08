@@ -281,6 +281,12 @@ Raises a ``speech_recognition.UnknownValueError`` exception if the speech is uni
 
 .. autofunction:: speech_recognition.recognizers.cohere_api.recognize
 
+To use Transcribe 2 with automatic language detection::
+
+    recognizer_instance.recognize_cohere_api(
+        audio_data, language="auto", model="cohere-transcribe-2.0"
+    )
+
 ``AudioSource``
 ---------------
 
