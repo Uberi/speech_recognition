@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+import io
+import struct
 import sys
 import unittest
 from os import path
@@ -7,6 +9,32 @@ from unittest import mock
 
 import speech_recognition as sr
 from speech_recognition.exceptions import SetupError
+
+
+class TestRecognizerEnergy(unittest.TestCase):
+    def test_energy_while_waiting_for_speech(self):
+        recognizer = sr.Recognizer()
+        self.assertEqual(recognizer.current_energy, 0)
+        audio = sr.AudioData(struct.pack("<h", -100) * 80, 8000, 2)
+        with sr.AudioFile(io.BytesIO(audio.get_wav_data())) as source:
+            source.CHUNK = 80
+            with self.assertRaises(sr.WaitTimeoutError):
+                recognizer.listen(source, timeout=0.01)
+        self.assertEqual(recognizer.current_energy, 100)
+
+    def test_energy_while_streaming_speech(self):
+        recognizer = sr.Recognizer()
+        recognizer.dynamic_energy_threshold = False
+        audio = sr.AudioData(struct.pack("<hh", 500, -900), 8000, 2)
+        with sr.AudioFile(io.BytesIO(audio.get_wav_data())) as source:
+            source.CHUNK = 1
+            chunks = recognizer.listen(source, stream=True)
+            next(chunks)
+            self.assertEqual(recognizer.current_energy, 500)
+            next(chunks)
+            self.assertEqual(recognizer.current_energy, 900)
+            list(chunks)
+        self.assertEqual(recognizer.current_energy, 900)
 
 
 class TestAudioFile(unittest.TestCase):
