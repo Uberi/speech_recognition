@@ -96,6 +96,11 @@ However, note that recognizing speech in multiple chunks is not the same as reco
 
 Creates a new ``Recognizer`` instance, which represents a collection of speech recognition settings and functionality.
 
+``recognizer_instance.current_energy``
+--------------------------------------
+
+The root mean square (RMS) energy of the latest audio buffer measured for phrase detection by ``listen`` or ``listen_in_background``. Read this value to display an input level meter. It starts at zero and retains the last measurement when listening stops.
+
 ``recognizer_instance.energy_threshold = 300  # type: float``
 -------------------------------------------------------------
 
