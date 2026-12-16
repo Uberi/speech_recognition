@@ -308,6 +308,20 @@ The audio data is assumed to have a sample rate of ``sample_rate`` samples per s
 
 Usually, instances of this class are obtained from ``recognizer_instance.record`` or ``recognizer_instance.listen``, or in the callback for ``recognizer_instance.listen_in_background``, rather than instantiating them directly.
 
+To recognize a mono audio segment already in memory, pass its PCM bytes directly to ``AudioData``.
+For a one-dimensional NumPy array of signed 16-bit samples, use the sample rate of the original recording:
+
+.. code:: python
+
+    import speech_recognition as sr
+
+    pcm = samples.astype("<i2", copy=False)
+    audio = sr.AudioData(pcm.tobytes(), sample_rate, pcm.itemsize)
+    text = sr.Recognizer().recognize_sphinx(audio)
+
+The example uses the optional PocketSphinx recognizer. The same ``audio`` can be passed to other recognizers.
+For floating-point samples normalized to the range -1 to 1, first convert them to 16-bit PCM with ``(samples.clip(-1, 1) * 32767).round().astype("<i2")``.
+
 ``audiodata_instance.get_segment(start_ms: Union[float, None] = None, end_ms: Union[float, None] = None) -> AudioData``
 -----------------------------------------------------------------------------------------------------------------------
 
