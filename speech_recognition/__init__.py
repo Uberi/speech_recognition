@@ -201,6 +201,26 @@ class Microphone(AudioSource):
                 self.pyaudio_stream.close()
 
 
+def _decode_with_soundfile(audio_data):
+    """
+    Decodes ``audio_data`` (the bytes of an audio file) with the ``soundfile`` package into an in-memory 16-bit PCM WAV file.
+
+    Returns ``None`` if ``soundfile`` is not installed or libsndfile cannot read the data.
+    """
+    try:
+        import soundfile
+    except ImportError:
+        return None
+    try:
+        samples, sample_rate = soundfile.read(io.BytesIO(audio_data), dtype="int16")
+    except RuntimeError:  # libsndfile could not open or decode the data
+        return None
+    wav_file = io.BytesIO()
+    soundfile.write(wav_file, samples, sample_rate, format="WAV", subtype="PCM_16")
+    wav_file.seek(0)
+    return wav_file
+
+
 class AudioFile(AudioSource):
     """
     Creates a new ``AudioFile`` instance given a WAV/AIFF/FLAC audio file ``filename_or_fileobject``. Subclass of ``AudioSource``.
@@ -214,6 +234,8 @@ class AudioFile(AudioSource):
     Both AIFF and AIFF-C (compressed AIFF) formats are supported.
 
     FLAC files must be in native FLAC format; OGG-FLAC is not supported and may result in undefined behaviour.
+
+    If the `soundfile <https://pypi.org/project/soundfile/>`__ package is installed, any other format that libsndfile can read, such as MP3 or OGG/Vorbis, is also supported. Such files are decoded to 16-bit PCM.
     """
 
     def __init__(self, filename_or_fileobject):
@@ -230,16 +252,25 @@ class AudioFile(AudioSource):
 
     def __enter__(self):
         assert self.stream is None, "This audio source is already inside a context manager"
+        # each failed attempt below reads part of a file-like object, so the next attempt has to start over from here
+        start_position = None
+        if hasattr(self.filename_or_fileobject, "read"):
+            try:
+                start_position = self.filename_or_fileobject.tell()
+            except (AttributeError, OSError):  # the file-like object cannot seek
+                pass
         try:
             # attempt to read the file as WAV
             self.audio_reader = wave.open(self.filename_or_fileobject, "rb")
             self.little_endian = True  # RIFF WAV is a little-endian format (most ``audioop`` operations assume that the frames are stored in little-endian form)
         except (wave.Error, EOFError):
+            if start_position is not None: self.filename_or_fileobject.seek(start_position)
             try:
                 # attempt to read the file as AIFF
                 self.audio_reader = aifc.open(self.filename_or_fileobject, "rb")
                 self.little_endian = False  # AIFF is a big-endian format
             except (aifc.Error, EOFError):
+                if start_position is not None: self.filename_or_fileobject.seek(start_position)
                 # attempt to read the file as FLAC
                 if hasattr(self.filename_or_fileobject, "read"):
                     flac_data = self.filename_or_fileobject.read()
@@ -264,9 +295,14 @@ class AudioFile(AudioSource):
                 aiff_file = io.BytesIO(aiff_data)
                 try:
                     self.audio_reader = aifc.open(aiff_file, "rb")
+                    self.little_endian = False  # AIFF is a big-endian format
                 except (aifc.Error, EOFError):
-                    raise ValueError("Audio file could not be read as PCM WAV, AIFF/AIFF-C, or Native FLAC; check if file is corrupted or in another format")
-                self.little_endian = False  # AIFF is a big-endian format
+                    # attempt to decode the file with libsndfile, which also reads formats such as MP3 and OGG/Vorbis
+                    wav_file = _decode_with_soundfile(flac_data)
+                    if wav_file is None:
+                        raise ValueError("Audio file could not be read as PCM WAV, AIFF/AIFF-C, or Native FLAC; check if file is corrupted or in another format (install the soundfile package to also read formats such as MP3 and OGG/Vorbis)")
+                    self.audio_reader = wave.open(wav_file, "rb")
+                    self.little_endian = True  # RIFF WAV is a little-endian format
         assert 1 <= self.audio_reader.getnchannels() <= 2, "Audio must be mono or stereo"
         self.SAMPLE_WIDTH = self.audio_reader.getsampwidth()
 
