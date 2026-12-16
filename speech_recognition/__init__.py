@@ -176,14 +176,19 @@ class Microphone(AudioSource):
             )
         except Exception:
             self.audio.terminate()
+            self.audio = None
+            raise
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
         try:
-            self.stream.close()
+            if self.stream is not None:
+                self.stream.close()
         finally:
             self.stream = None
-            self.audio.terminate()
+            if self.audio is not None:
+                self.audio.terminate()
+                self.audio = None
 
     class MicrophoneStream(object):
         def __init__(self, pyaudio_stream):
