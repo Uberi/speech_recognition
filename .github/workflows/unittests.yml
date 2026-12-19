@@ -151,7 +151,7 @@ jobs:
         if: matrix.extra == 'nemo'
         run: |
           . .venv/bin/activate
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch<2.16"
       - name: Install extra dependencies
         run: |
           . .venv/bin/activate
