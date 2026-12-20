@@ -69,10 +69,7 @@ faster-whisper = [
   "faster-whisper",
   "soundfile",
 ]
-openai = [
-  "openai",
-  "httpx < 0.28",
-]
+openai = ["openai"]
 groq = [
   "groq",
   "httpx < 0.28",
@@ -81,11 +78,9 @@ cohere-api = [
   "cohere>=5.21.0",
 ]
 assemblyai = ["requests"]
-vosk = ["vosk"]
-funasr = [
-  "funasr",
-  "numpy",
-]
+vosk = ["vosk", "tqdm"]
+nemo = ["nemo-toolkit[asr]>=3.0", "numpy", "torch<2.16"]
+funasr = ["funasr", "numpy", "torch", "torchaudio"]
 audio-split = [
   "librosa>=0.10.2,<1.0",
   "numpy>=1.26.0",

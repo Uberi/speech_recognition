@@ -59,20 +59,23 @@ class AudioData(object):
         if start_ms is None:
             start_byte = 0
         else:
-            start_byte = int(
-                (start_ms * self.sample_rate * self.sample_width) // 1000
-            )
+            start_byte = self._ms_to_byte_offset(start_ms)
         if end_ms is None:
             end_byte = len(self.frame_data)
         else:
-            end_byte = int(
-                (end_ms * self.sample_rate * self.sample_width) // 1000
-            )
+            end_byte = self._ms_to_byte_offset(end_ms)
         return AudioData(
             self.frame_data[start_byte:end_byte],
             self.sample_rate,
             self.sample_width,
         )
+
+    def _ms_to_byte_offset(self, ms) -> int:
+        # Floor division by 1000 can stop in the middle of a sample.
+        # A cut there shifts every later sample by a leftover byte.
+        width = self.sample_width
+        raw = int((ms * self.sample_rate * width) // 1000)
+        return raw - raw % width
 
     def split(
         self, max_bytes: int, *, silence_aware: bool = False

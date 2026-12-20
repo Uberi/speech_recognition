@@ -1,6 +1,6 @@
 import sys
 import types
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
@@ -44,9 +44,27 @@ def test_recognize_funasr_missing_dependency_raises_setup_error(monkeypatch):
         funasr.recognize(MagicMock(spec=Recognizer), audio_data)
 
 
+@pytest.mark.parametrize("dependency", ["torch", "torchaudio"])
+def test_missing_runtime_reports_the_dependency(dependency):
+    # Simulate importing an installed funasr with an incomplete runtime.
+    error = ModuleNotFoundError(f"No module named '{dependency}'", name=dependency)
+    with patch("builtins.__import__", side_effect=error):
+        with pytest.raises(SetupError, match=dependency) as exc:
+            Recognizer().recognize_funasr(AudioData(bytes(320), 16000, 2))
+    assert exc.value.__cause__ is error
+
+
+def test_incompatible_runtime_preserves_import_error():
+    error = ImportError("cannot import name 'AutoModel' from 'funasr'")
+    with patch("builtins.__import__", side_effect=error):
+        with pytest.raises(SetupError, match="AutoModel") as exc:
+            Recognizer().recognize_funasr(AudioData(bytes(320), 16000, 2))
+    assert exc.value.__cause__ is error
+
+
 def test_recognize_funasr_uses_cached_model_and_converts_audio(monkeypatch):
     funasr_module, postprocess_module, model_instance = install_fake_funasr(monkeypatch)
-    raw_pcm = np.array([0, 32767, -32768], dtype=np.int16).tobytes()
+    raw_pcm = np.array([0, 32767, -32768], dtype="<i2").tobytes()
     audio_data = MagicMock(spec=AudioData)
     audio_data.get_raw_data.return_value = raw_pcm
 
@@ -85,7 +103,7 @@ def test_recognize_funasr_uses_cached_model_and_converts_audio(monkeypatch):
 def test_recognize_funasr_falls_back_to_auto_for_unknown_language(monkeypatch):
     _, _, model_instance = install_fake_funasr(monkeypatch)
     audio_data = MagicMock(spec=AudioData)
-    audio_data.get_raw_data.return_value = np.array([0], dtype=np.int16).tobytes()
+    audio_data.get_raw_data.return_value = np.array([0], dtype="<i2").tobytes()
 
     funasr.recognize(MagicMock(spec=Recognizer), audio_data, language="fr")
 

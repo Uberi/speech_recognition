@@ -61,6 +61,7 @@ Speech recognition engine/API support:
 * `Tensorflow <https://www.tensorflow.org/>`__
 * `Vosk API <https://github.com/alphacep/vosk-api/>`__ (works offline)
 * `OpenAI whisper <https://github.com/openai/whisper>`__ (works offline)
+* `NVIDIA NeMo <https://github.com/NVIDIA-NeMo/NeMo>`__ (works offline)
 * `OpenAI Transcription API <https://platform.openai.com/docs/guides/speech-to-text>`__
     * OpenAI compatible self-hosted endpoints (e.g. vLLM, Ollama)
 * `Groq Whisper API <https://console.groq.com/docs/speech-to-text>`__
@@ -121,6 +122,7 @@ To use all of the functionality of the library, you should have:
 * **Vosk** (required only if you need to use Vosk API speech recognition ``recognizer_instance.recognize_vosk``)
 * **Whisper** (required only if you need to use Whisper ``recognizer_instance.recognize_whisper``)
 * **Faster Whisper** (required only if you need to use Faster Whisper ``recognizer_instance.recognize_faster_whisper``)
+* **NVIDIA NeMo** (required only if you need to use ``recognizer_instance.recognize_nemo``)
 * **openai** (required only if you need to use OpenAI Transcription API speech recognition ``recognizer_instance.recognize_openai``)
     * includes OpenAI compatible self-hosted endpoints (e.g. vLLM, Ollama)
 * **groq** (required only if you need to use Groq Whisper API speech recognition ``recognizer_instance.recognize_groq``)
@@ -213,11 +215,52 @@ You can install it with ``python3 -m pip install SpeechRecognition[faster-whispe
 FunASR (for FunASR users)
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The library `funasr <https://pypi.org/project/funasr/>`__ is **required if and only if you want to use FunASR** (``recognizer_instance.recognize_funasr``).
+Install the optional dependencies with ``python3 -m pip install "SpeechRecognition[funasr]"``.
+If you need a specific CPU or CUDA build, install matching versions of
+``torch`` and ``torchaudio`` first.
 
-You can install it with ``python3 -m pip install SpeechRecognition[funasr]``.
+The default ``iic/SenseVoiceSmall`` model recognizes Mandarin, Cantonese, English,
+Japanese and Korean. The first call downloads the model unless it is already
+available locally. Recognition runs on the CPU by default.
 
-FunASR runs locally and supports models such as SenseVoice and Paraformer. The default model is ``iic/SenseVoiceSmall``; set ``model`` and ``device`` when calling ``recognizer_instance.recognize_funasr`` to choose another FunASR model or a CUDA device.
+.. code:: python
+
+    import speech_recognition as sr
+
+    recognizer = sr.Recognizer()
+    with sr.AudioFile("recording.wav") as source:
+        audio = recognizer.record(source)
+    print(recognizer.recognize_funasr(audio))
+
+Pass ``model`` to select a local model directory or another FunASR model,
+and ``device="cuda"`` to use a compatible GPU. Calls with the same model
+and device reuse the loaded model.
+
+NVIDIA NeMo (for NeMo users)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Install the optional dependencies with ``python3 -m pip install "SpeechRecognition[nemo]"``.
+Download a 16 kHz NeMo ASR checkpoint separately. For example,
+`DeNA's Japanese Parakeet model <https://huggingface.co/dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue>`__
+can run on an Apple Silicon Mac without a GPU:
+
+.. code-block:: bash
+
+    hf download dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue parakeet-tdt_ctc-0.6b-ja-dialogue.nemo --local-dir .
+
+.. code-block:: python
+
+    import speech_recognition as sr
+    from nemo.collections.asr.models import ASRModel
+
+    model = ASRModel.restore_from("parakeet-tdt_ctc-0.6b-ja-dialogue.nemo", map_location="cpu")
+    recognizer = sr.Recognizer()
+    with sr.AudioFile("speech.wav") as source:
+        audio = recognizer.record(source)
+    print(recognizer.recognize_nemo(audio, model=model))
+
+Reuse the loaded model for subsequent recordings. This transcribes complete
+recordings; it does not apply voice activity detection or stream partial results.
 
 OpenAI Transcription API (for OpenAI Transcription API users)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -233,7 +276,9 @@ OpenAI-compatible self-hosted Whisper endpoints (for users of vLLM, Ollama, etc.
 
 ``recognizer_instance.recognize_openai`` also supports OpenAI-compatible endpoints.
 
-Set ``OPENAI_BASE_URL`` to point to your custom endpoint with dummy ``OPENAI_API_KEY``.
+Set ``OPENAI_BASE_URL`` to the provider's API base URL and ``OPENAI_API_KEY`` to the provider's key. For endpoints that do not require authentication, use a non-empty dummy key.
+
+See the `OpenAI-compatible audio transcription guide <https://github.com/Uberi/speech_recognition/blob/master/reference/guides/openai-compatible-transcription.rst>`__ for setup and examples.
 
 Groq Whisper API (for Groq Whisper API users)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -1,5 +1,8 @@
 name: Unit tests
 
+env:
+  PIP_INDEX_URL: https://pypi.flatt.tech/simple/
+
 on:
   push:
     branches:
@@ -105,6 +108,16 @@ jobs:
           - extra: faster-whisper
             install-spec: .[dev,faster-whisper]
             verify-command: pytest -s -v tests/recognizers/whisper_local/test_faster_whisper.py
+          - extra: funasr
+            install-spec: .[dev,funasr]
+            verify-command: |
+              python -c "from funasr import AutoModel; from funasr.utils.postprocess_utils import rich_transcription_postprocess"
+              pytest -s -v tests/recognizers/test_funasr.py
+          - extra: nemo
+            install-spec: .[dev,nemo]
+            verify-command: |
+              python -c "import torch; from nemo.collections.asr.models import ASRModel; assert torch.version.cuda is None"
+              pytest -s -v tests/recognizers/test_nemo.py
           - extra: openai
             install-spec: .[dev,openai]
             verify-command: pytest -s -v tests/recognizers/whisper_api/test_openai.py tests/recognizers/whisper_api/test_openai_compatible.py
@@ -139,6 +152,16 @@ jobs:
           sudo apt-get install --no-install-recommends -y portaudio19-dev
       - name: Create virtual environment
         run: python -m venv .venv
+      - name: Install CPU PyTorch and TorchAudio (for FunASR)
+        if: matrix.extra == 'funasr'
+        run: |
+          . .venv/bin/activate
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.10.0 torchaudio==2.10.0
+      - name: Install CPU PyTorch (for NeMo)
+        if: matrix.extra == 'nemo'
+        run: |
+          . .venv/bin/activate
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch<2.16"
       - name: Install extra dependencies
         run: |
           . .venv/bin/activate
