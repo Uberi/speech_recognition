@@ -66,6 +66,7 @@ Speech recognition engine/API support:
     * OpenAI compatible self-hosted endpoints (e.g. vLLM, Ollama)
 * `Groq Whisper API <https://console.groq.com/docs/speech-to-text>`__
 * `Cohere Transcribe API <https://docs.cohere.com/docs/transcribe>`__
+* `FunASR <https://github.com/modelscope/FunASR>`__ (works offline)
 
 **Quickstart:** ``pip install SpeechRecognition``. See the "Installing" section for more details.
 
@@ -126,6 +127,7 @@ To use all of the functionality of the library, you should have:
     * includes OpenAI compatible self-hosted endpoints (e.g. vLLM, Ollama)
 * **groq** (required only if you need to use Groq Whisper API speech recognition ``recognizer_instance.recognize_groq``)
 * **cohere** (required only if you need to use Cohere Transcribe API speech recognition ``recognizer_instance.recognize_cohere_api``; install with ``pip install SpeechRecognition[cohere-api]``. Set ``CO_API_KEY`` as documented by the Cohere SDK.)
+* **funasr** (required only if you need to use FunASR speech recognition ``recognizer_instance.recognize_funasr``)
 
 The following requirements are optional, but can improve or extend functionality in some situations:
 
@@ -209,6 +211,30 @@ Faster Whisper (for Faster Whisper users)
 The library `faster-whisper <https://pypi.org/project/faster-whisper/>`__ is **required if and only if you want to use Faster Whisper** (``recognizer_instance.recognize_faster_whisper``).
 
 You can install it with ``python3 -m pip install SpeechRecognition[faster-whisper]``.
+
+FunASR (for FunASR users)
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Install the optional dependencies with ``python3 -m pip install "SpeechRecognition[funasr]"``.
+If you need a specific CPU or CUDA build, install matching versions of
+``torch`` and ``torchaudio`` first.
+
+The default ``iic/SenseVoiceSmall`` model recognizes Mandarin, Cantonese, English,
+Japanese and Korean. The first call downloads the model unless it is already
+available locally. Recognition runs on the CPU by default.
+
+.. code:: python
+
+    import speech_recognition as sr
+
+    recognizer = sr.Recognizer()
+    with sr.AudioFile("recording.wav") as source:
+        audio = recognizer.record(source)
+    print(recognizer.recognize_funasr(audio))
+
+Pass ``model`` to select a local model directory or another FunASR model,
+and ``device="cuda"`` to use a compatible GPU. Calls with the same model
+and device reuse the loaded model.
 
 NVIDIA NeMo (for NeMo users)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
