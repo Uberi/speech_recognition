@@ -79,7 +79,7 @@ cohere-api = [
 ]
 assemblyai = ["requests"]
 vosk = ["vosk", "tqdm"]
-nemo = ["nemo-toolkit[asr]>=3.0", "numpy"]
+nemo = ["nemo-toolkit[asr]>=3.0", "numpy", "torch<2.16"]
 audio-split = [
   "librosa>=0.10.2,<1.0",
   "numpy>=1.26.0",
