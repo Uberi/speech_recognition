@@ -1,4 +1,4 @@
-from speech_recognition.plugins import hookimpl
+from speech_recognition.experimental.plugins import hookimpl
 
 
 def recognize_dummy(self, audio_data):

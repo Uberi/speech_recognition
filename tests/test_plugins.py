@@ -3,7 +3,7 @@ from unittest.mock import patch
 import pytest
 
 import speech_recognition as sr
-from speech_recognition import plugins
+from speech_recognition.experimental import plugins
 
 
 def recognize_test(self, audio_data, *, label):
@@ -42,6 +42,38 @@ def test_load_recognizer_plugins_binds_method_to_existing_instance(recognizer_cl
     load_test_plugin([("recognize_test", recognize_test)])
 
     assert recognizer.recognize_test(audio, label="test") == (300, audio, "test")
+
+
+def test_load_recognizer_plugins_accepts_required_positional_backend_argument(recognizer_class):
+    def recognize_backend(self, audio_data, backend, /):
+        return self, audio_data, backend
+
+    load_test_plugin([("recognize_backend", recognize_backend)])
+    recognizer = recognizer_class()
+    audio = sr.AudioData(b"\x00\x00", 16000, 2)
+
+    assert recognizer.recognize_backend(audio, "test") == (recognizer, audio, "test")
+
+
+def test_load_recognizer_plugins_accepts_no_methods(recognizer_class):
+    original_methods = dict(vars(recognizer_class))
+
+    load_test_plugin([])
+
+    assert vars(recognizer_class) == original_methods
+
+
+@pytest.mark.parametrize(
+    "function",
+    [lambda self: None, lambda self, *, audio_data: None],
+    ids=["one-argument", "keyword-only-audio"],
+)
+def test_load_recognizer_plugins_rejects_invalid_signatures_without_adding_methods(recognizer_class, function):
+    with pytest.raises(TypeError, match="'recognize_invalid' must accept self and audio_data as positional arguments"):
+        load_test_plugin([("recognize_test", recognize_test), ("recognize_invalid", function)])
+
+    assert not hasattr(recognizer_class, "recognize_test")
+    assert not hasattr(recognizer_class, "recognize_invalid")
 
 
 @pytest.mark.parametrize("name", ["recognize_test", "recognize_api"])
