@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 
+import aifc
+import io
 import sys
 import unittest
+import wave
 from os import path
 from unittest import mock
 
@@ -38,7 +41,23 @@ class TestAudioFile(unittest.TestCase):
         self.assertIsInstance(audio, sr.AudioData)
         self.assertEqual(audio.sample_rate, 44100)
         self.assertEqual(audio.sample_width, 1)
-        self.assertSimilar(audio.get_raw_data()[:32], b"\x00\xff\x00\xff\x00\xff\xff\x00\xff\x00\xff\x00\xff\x00\x00\xff\x00\x00\xff\x00\xff\x00\xff\x00\xff\x00\xff\x00\xff\x00\xff\xff")
+        self.assertSimilar(audio.get_raw_data()[:32], b"\x80\x7f\x80\x7f\x80\x7f\x7f\x80\x7f\x80\x7f\x80\x7f\x80\x80\x7f\x80\x80\x7f\x80\x7f\x80\x7f\x80\x7f\x80\x7f\x80\x7f\x80\x7f\x7f")
+
+    def test_8_bit_audio_keeps_its_sample_encoding(self):
+        # 8-bit WAV and raw PCM samples are unsigned (silence is 0x80), 8-bit AIFF samples are signed
+        frames = b"\x80\x7f\xff\x00"
+        audio = sr.AudioData(frames, 16000, 1)
+        self.assertEqual(audio.get_raw_data(), frames)
+        silence = sr.AudioData(b"\x80" * 16, 16000, 1)
+        self.assertEqual(set(silence.get_raw_data(convert_rate=8000)), {0x80})
+        with wave.open(io.BytesIO(audio.get_wav_data()), "rb") as wav_reader:
+            self.assertEqual(wav_reader.readframes(4), frames)
+        for convert_width in (None, 1):
+            aiff_reader = aifc.open(io.BytesIO(audio.get_aiff_data(convert_width=convert_width)), "rb")
+            try:
+                self.assertEqual(aiff_reader.readframes(4), b"\x00\xff\x7f\x80")
+            finally:
+                aiff_reader.close()
 
     def test_wav_mono_16_bit(self):
         audio = sr.AudioData.from_file(path.join(path.dirname(path.realpath(__file__)), "audio-mono-16-bit-44100Hz.wav"))
@@ -68,7 +87,7 @@ class TestAudioFile(unittest.TestCase):
         self.assertIsInstance(audio, sr.AudioData)
         self.assertEqual(audio.sample_rate, 44100)
         self.assertEqual(audio.sample_width, 1)
-        self.assertSimilar(audio.get_raw_data()[:32], b"\x00\xff\x00\xff\x00\x00\xff\x7f\x7f\x00\xff\x00\xff\x00\x00\xff\x00\x7f\x7f\x7f\x00\x00\xff\x00\xff\x00\xff\x00\x7f\x7f\x7f\x7f")
+        self.assertSimilar(audio.get_raw_data()[:32], b"\x80\x7f\x80\x7f\x80\x80\x7f\xff\xff\x80\x7f\x80\x7f\x80\x80\x7f\x80\xff\xff\xff\x80\x80\x7f\x80\x7f\x80\x7f\x80\xff\xff\xff\xff")
 
     def test_wav_stereo_16_bit(self):
         audio = sr.AudioData.from_file(path.join(path.dirname(path.realpath(__file__)), "audio-stereo-16-bit-44100Hz.wav"))
