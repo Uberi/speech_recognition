@@ -351,7 +351,8 @@ class AudioData(object):
                 )
 
         # if the output is 8-bit audio with unsigned samples, convert the samples we've been treating as signed to unsigned again
-        if convert_width == 1:
+        # (this includes 8-bit audio that keeps its width because ``convert_width`` is not given)
+        if (self.sample_width if convert_width is None else convert_width) == 1:
             raw_data = audioop.bias(
                 raw_data, 1, 128
             )  # add 128 to every sample to make them act like unsigned samples again
@@ -406,6 +407,10 @@ class AudioData(object):
         sample_width = (
             self.sample_width if convert_width is None else convert_width
         )
+
+        # unlike WAV, 8-bit AIFF uses signed samples
+        if sample_width == 1:
+            raw_data = audioop.bias(raw_data, 1, -128)
 
         # the AIFF format is big-endian, so we need to convert the little-endian raw data to big-endian
         if hasattr(
