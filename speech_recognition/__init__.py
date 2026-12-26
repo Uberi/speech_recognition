@@ -523,6 +523,7 @@ class Recognizer(AudioSource):
                 yield AudioData(b"".join(frames), source.SAMPLE_RATE, source.SAMPLE_WIDTH)
                 frames.clear()
 
+            last_buffer_yielded = stream  # the buffer that started the phrase went out with the yield above
             while True:
                 # handle phrase being too long by cutting off the audio
                 elapsed_time += seconds_per_buffer
@@ -530,6 +531,7 @@ class Recognizer(AudioSource):
                     break
 
                 buffer = source.stream.read(source.CHUNK)
+                last_buffer_yielded = False
                 if len(buffer) == 0: break  # reached end of the stream
                 frames.append(buffer)
                 phrase_count += 1
@@ -552,14 +554,17 @@ class Recognizer(AudioSource):
                 if stream:
                     # yield the current chunk of audio data wrapped in AudioData
                     yield AudioData(buffer, source.SAMPLE_RATE, source.SAMPLE_WIDTH)
+                    last_buffer_yielded = True
 
             # check how long the detected phrase is, and retry listening if the phrase is too short
             phrase_count -= pause_count  # exclude the buffers for the pause before the phrase
             if phrase_count >= phrase_buffer_count or len(buffer) == 0: break  # phrase is long enough or we've reached the end of the stream, so stop listening
 
         if stream:
-            # yield the last buffer of the phrase.
-            yield AudioData(buffer, source.SAMPLE_RATE, source.SAMPLE_WIDTH)
+            # yield the last buffer of the phrase, unless the loop above already did
+            # (it has when the phrase was cut off by ``phrase_time_limit``)
+            if not last_buffer_yielded:
+                yield AudioData(buffer, source.SAMPLE_RATE, source.SAMPLE_WIDTH)
         else:
             # obtain frame data
             for i in range(
