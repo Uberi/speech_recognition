@@ -27,3 +27,6 @@ be required. Once loaded, the methods are available on existing and new
 are rejected. Call the loader once at startup with only trusted plugins
 installed; discovery imports plugin code. Since these methods are added at
 runtime, static type checkers and IDEs may not discover them.
+
+For an example that passes audio to a model loaded once by the application,
+see the `local PCM recognizer <../pcm_recognizer/README.rst>`__.

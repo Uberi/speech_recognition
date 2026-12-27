@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "speech-recognition-pcm-example"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["SpeechRecognition>=3.19.0", "numpy"]
+
+[project.entry-points.speech_recognition]
+local_pcm = "speech_recognition_pcm_plugin"
+
+[tool.setuptools]
+py-modules = ["speech_recognition_pcm_plugin"]
