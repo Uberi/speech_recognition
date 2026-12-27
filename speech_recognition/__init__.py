@@ -322,6 +322,7 @@ class Recognizer(AudioSource):
         """
         Creates a new ``Recognizer`` instance, which represents a collection of speech recognition functionality.
         """
+        self.current_energy = 0  # most recent RMS energy measured during phrase detection
         self.energy_threshold = 300  # minimum audio energy to consider for recording
         self.dynamic_energy_threshold = True
         self.dynamic_energy_adjustment_damping = 0.15
@@ -499,6 +500,7 @@ class Recognizer(AudioSource):
 
                     # detect whether speaking has started on audio input
                     energy = audioop.rms(buffer, source.SAMPLE_WIDTH)  # energy of the audio signal
+                    self.current_energy = energy
                     if energy > self.energy_threshold: break
 
                     # dynamically adjust the energy threshold using asymmetric weighted average
@@ -536,6 +538,7 @@ class Recognizer(AudioSource):
 
                 # check if speaking has stopped for longer than the pause threshold on the audio input
                 energy = audioop.rms(buffer, source.SAMPLE_WIDTH)  # unit energy of the audio signal within the buffer
+                self.current_energy = energy
                 if energy > self.energy_threshold:
                     pause_count = 0
                 else:
