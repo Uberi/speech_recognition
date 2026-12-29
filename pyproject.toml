@@ -37,6 +37,7 @@ classifiers = [
   "Topic :: Multimedia :: Sound/Audio :: Speech",
 ]
 dependencies = [
+  "pluggy>=1",
   "typing-extensions",
   "standard-aifc; python_version >= '3.13'",
   "audioop-lts; python_version >= '3.13'",
@@ -80,7 +81,6 @@ cohere-api = [
 assemblyai = ["requests"]
 vosk = ["vosk", "tqdm"]
 nemo = ["nemo-toolkit[asr]>=3.0", "numpy", "torch<2.16"]
-funasr = ["funasr", "numpy", "torch", "torchaudio"]
 audio-split = [
   "librosa>=0.10.2,<1.0",
   "numpy>=1.26.0",

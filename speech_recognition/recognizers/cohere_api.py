@@ -22,6 +22,10 @@ def recognize(
     Set environment variable ``CO_API_KEY`` as documented by Cohere; this library does not read or override it in code.
 
     ``language`` is required by the Cohere transcription API (e.g. ``\"en\"``, ``\"ja\"``).
+    Pass ``\"auto\"`` to detect the language with Transcribe 2 (``\"cohere-transcribe-2.0\"``) or
+    Transcribe 2 Nano (``\"cohere-transcribe-2.0-nano\"``), selected via ``model``.
+    The default model (``\"cohere-transcribe-03-2026\"``) does not support automatic language detection.
+    This method returns only the transcribed text, not timestamps or the detected language.
 
     Detail: https://docs.cohere.com/reference/create-audio-transcription
     """
