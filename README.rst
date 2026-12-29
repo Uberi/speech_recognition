@@ -91,6 +91,7 @@ See the ``examples/`` `directory <https://github.com/Uberi/speech_recognition/tr
 
 -  `Recognize speech input from the microphone <https://github.com/Uberi/speech_recognition/blob/master/examples/microphone_recognition.py>`__
 -  `Transcribe an audio file <https://github.com/Uberi/speech_recognition/blob/master/examples/audio_transcribe.py>`__
+-  `Transcribe a WAV file with a third-party recognizer plugin <https://github.com/Uberi/speech_recognition/blob/master/examples/dummy_recognizer/README.rst#transcribe-a-wav-file>`__ (experimental)
 -  `Save audio data to an audio file <https://github.com/Uberi/speech_recognition/blob/master/examples/write_audio.py>`__
 -  `Show extended recognition results <https://github.com/Uberi/speech_recognition/blob/master/examples/extended_results.py>`__
 -  `Calibrate the recognizer energy threshold for ambient noise levels <https://github.com/Uberi/speech_recognition/blob/master/examples/calibrate_energy_threshold.py>`__ (see ``recognizer_instance.energy_threshold`` for details)

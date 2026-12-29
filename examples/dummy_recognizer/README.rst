@@ -27,3 +27,40 @@ be required. Once loaded, the methods are available on existing and new
 are rejected. Call the loader once at startup with only trusted plugins
 installed; discovery imports plugin code. Since these methods are added at
 runtime, static type checkers and IDEs may not discover them.
+
+Transcribe a WAV file
+---------------------
+
+With SpeechRecognition 3.19.0 or later, you can use an external recognizer
+without installing the dummy plugin. For example, follow the
+`FunASR plugin installation instructions
+<https://github.com/modelscope/FunASR/tree/main/examples/speech_recognition>`__
+to run SenseVoice locally on the CPU. The first call downloads the model
+unless it is already cached.
+
+From the repository root, run the example with the bundled English
+recording or supply your own file. The first argument is the part of the
+method name after ``recognize_``. Use a plugin that accepts an
+``AudioData`` object without additional required arguments.
+
+.. code-block:: console
+
+    python examples/plugin_recognition.py funasr
+    python examples/plugin_recognition.py funasr recording.wav
+
+To check discovery without a model, install the dummy plugin above and
+run ``python examples/plugin_recognition.py dummy``.
+
+Call the loader once at startup. It imports all installed recognizer plugins,
+so install only plugins you trust.
+
+.. code-block:: python
+
+    import speech_recognition as sr
+    from speech_recognition.experimental.plugins import load_recognizer_plugins
+
+    load_recognizer_plugins()
+    recognizer = sr.Recognizer()
+    with sr.AudioFile("recording.wav") as source:
+        audio = recognizer.record(source)
+    print(recognizer.recognize_funasr(audio))
