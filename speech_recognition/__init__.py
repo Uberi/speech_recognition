@@ -380,11 +380,12 @@ class Recognizer(AudioSource):
         seconds_per_buffer = (source.CHUNK + 0.0) / source.SAMPLE_RATE  # type: ignore[attr-defined]
         elapsed_time = 0
 
-        # adjust energy threshold until a phrase starts
+        # adjust the energy threshold until the duration limit or end of stream
         while True:
             elapsed_time += seconds_per_buffer
             if elapsed_time > duration: break
             buffer = source.stream.read(source.CHUNK)  # type: ignore[attr-defined]
+            if len(buffer) == 0: break  # reached end of the stream
             energy = audioop.rms(buffer, source.SAMPLE_WIDTH)  # type: ignore[attr-defined]  # energy of the audio signal
 
             # dynamically adjust the energy threshold using asymmetric weighted average
