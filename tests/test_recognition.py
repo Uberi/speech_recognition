@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import importlib.util
+import io
 import os
 import sys
 import unittest
@@ -31,6 +32,19 @@ class TestRecognition(unittest.TestCase):
         self.assertEqual(r.non_speaking_duration, 0.5)
         # https://github.com/Uberi/speech_recognition/issues/743
         self.assertTrue("recognize_google" in attributes)
+
+    def test_adjust_for_ambient_noise_stops_at_eof(self):
+        # One half-second buffer of actual silence, followed by EOF.
+        audio = sr.AudioData(b"\x00\x00" * 4096, 8192, 2)
+        recognizer = sr.Recognizer()
+        expected = recognizer.energy_threshold * recognizer.dynamic_energy_adjustment_damping ** 0.5
+        with sr.AudioFile(io.BytesIO(audio.get_wav_data())) as source:
+            recognizer.adjust_for_ambient_noise(source, duration=1)
+            self.assertAlmostEqual(recognizer.energy_threshold, expected)
+
+            # Calibrating again on the exhausted source should have no effect.
+            recognizer.adjust_for_ambient_noise(source, duration=1)
+            self.assertAlmostEqual(recognizer.energy_threshold, expected)
 
     @unittest.skipUnless(HAS_POCKETSPHINX, "requires pocketsphinx extra")
     @unittest.skipIf(sys.platform.startswith("win"), "skip on Windows")
