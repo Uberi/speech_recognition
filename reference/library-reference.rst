@@ -74,6 +74,8 @@ Both AIFF and AIFF-C (compressed AIFF) formats are supported.
 
 FLAC files must be in native FLAC format; OGG-FLAC is not supported and may result in undefined behaviour.
 
+If the `soundfile <https://pypi.org/project/soundfile/>`__ package is installed, any other format that libsndfile can read, such as MP3 or OGG/Vorbis, is also supported. Such files are decoded to 16-bit PCM.
+
 Instances of this class are context managers, and are designed to be used with ``with`` statements:
 
 .. code:: python

@@ -140,6 +140,105 @@ class TestAudioFile(unittest.TestCase):
             self.assertSimilar(audio.get_raw_data()[:32], b"\x00\x00\x00\x00\x00\x00\xfe\xff\x00\x00\x02\x00\x00\x00\xfe\xff\x00\x00\x00\x00\x00\xff\x01\x00\x00\x02\xfc\xff\x00\xfe\x01\x00")
 
 
+class TestAudioFileFromFileObject(unittest.TestCase):
+    """A file-like object must be readable in every format a path is, not just WAV."""
+
+    def read_through_file_object(self, name):
+        import io
+
+        file_path = path.join(path.dirname(path.realpath(__file__)), name)
+        with open(file_path, "rb") as f:
+            file_object = io.BytesIO(f.read())
+        with sr.AudioFile(file_object) as source:
+            from_file_object = sr.Recognizer().record(source)
+        return sr.AudioData.from_file(file_path), from_file_object
+
+    def test_flac(self):
+        from_path, from_file_object = self.read_through_file_object("audio-mono-16-bit-44100Hz.flac")
+        self.assertEqual(from_file_object.sample_rate, from_path.sample_rate)
+        self.assertEqual(from_file_object.get_raw_data(), from_path.get_raw_data())
+
+    def test_aiff(self):
+        from_path, from_file_object = self.read_through_file_object("audio-stereo-16-bit-44100Hz.aiff")
+        self.assertEqual(from_file_object.get_raw_data(), from_path.get_raw_data())
+
+    def test_flac_from_current_position(self):
+        import io
+
+        with open(path.join(path.dirname(path.realpath(__file__)), "audio-mono-16-bit-44100Hz.flac"), "rb") as f:
+            flac_data = f.read()
+        file_object = io.BytesIO(b"header" + flac_data)
+        file_object.seek(len(b"header"))
+        with sr.AudioFile(file_object) as source:
+            self.assertEqual(source.SAMPLE_RATE, 44100)
+
+
+class TestAudioFileOtherFormats(unittest.TestCase):
+    """Formats such as MP3 are decoded with the optional ``soundfile`` package."""
+
+    @staticmethod
+    def encode_wav_as(wav_name, format):
+        import io
+
+        import soundfile
+
+        samples, sample_rate = soundfile.read(path.join(path.dirname(path.realpath(__file__)), wav_name), dtype="int16")
+        encoded = io.BytesIO()
+        soundfile.write(encoded, samples, sample_rate, format=format)
+        return encoded.getvalue(), len(samples)
+
+    def setUp(self):
+        try:
+            import soundfile
+        except ImportError:
+            self.skipTest("soundfile is not installed")
+        if "MP3" not in soundfile.available_formats():
+            self.skipTest("this libsndfile build cannot read or write MP3")
+
+    def test_mp3_mono_from_file_object(self):
+        import io
+
+        mp3_data, frame_count = self.encode_wav_as("audio-mono-16-bit-44100Hz.wav", "MP3")
+        with sr.AudioFile(io.BytesIO(mp3_data)) as source:
+            self.assertEqual(source.SAMPLE_RATE, 44100)
+            self.assertEqual(source.SAMPLE_WIDTH, 2)
+            self.assertEqual(source.FRAME_COUNT, frame_count)
+            audio = sr.Recognizer().record(source)
+        self.assertEqual(len(audio.get_raw_data()), frame_count * 2)
+
+    def test_mp3_stereo_from_path(self):
+        import os
+        import tempfile
+
+        mp3_data, frame_count = self.encode_wav_as("audio-stereo-16-bit-44100Hz.wav", "MP3")
+        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as f:
+            f.write(mp3_data)
+        try:
+            audio = sr.AudioData.from_file(f.name)
+        finally:
+            os.remove(f.name)
+        self.assertEqual(audio.sample_rate, 44100)
+        self.assertEqual(audio.sample_width, 2)
+        # stereo is mixed down to mono when recorded
+        self.assertEqual(len(audio.get_raw_data()), frame_count * 2)
+
+    def test_mp3_without_soundfile_raises_value_error(self):
+        import io
+
+        mp3_data, _ = self.encode_wav_as("audio-mono-16-bit-44100Hz.wav", "MP3")
+        with mock.patch.dict(sys.modules, {"soundfile": None}):
+            with self.assertRaisesRegex(ValueError, "soundfile"):
+                with sr.AudioFile(io.BytesIO(mp3_data)):
+                    pass
+
+    def test_undecodable_data_raises_value_error(self):
+        import io
+
+        with self.assertRaisesRegex(ValueError, "could not be read"):
+            with sr.AudioFile(io.BytesIO(b"this is not audio" * 100)):
+                pass
+
+
 class TestAudioDataSplit(unittest.TestCase):
     def test_returns_self_when_already_fits(self):
         audio = sr.AudioData(b"\x00\x01" * 100, sample_rate=16000, sample_width=2)
