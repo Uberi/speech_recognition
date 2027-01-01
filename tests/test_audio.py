@@ -498,3 +498,25 @@ class TestAudioDataSplitSilenceAware(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAudioSourceStartStop(unittest.TestCase):
+    def test_audio_file_start_and_close_without_context_manager(self):
+        source = sr.AudioFile(path.join(path.dirname(path.realpath(__file__)), "audio-mono-16-bit-44100Hz.wav"))
+        # Closing a source that was never opened is a no-op, not an error.
+        source.close()
+        self.assertIs(source.start(), source)
+        self.assertIsNotNone(source.stream)
+        source.close()
+        self.assertIsNone(source.stream)
+        # Closing twice is also a no-op.
+        source.stop()
+        self.assertIsNone(source.stream)
+
+    def test_audio_file_can_be_reopened_after_close(self):
+        source = sr.AudioFile(path.join(path.dirname(path.realpath(__file__)), "audio-mono-16-bit-44100Hz.wav"))
+        source.start()
+        source.stop()
+        with source:
+            self.assertIsNotNone(source.stream)
+        self.assertIsNone(source.stream)
