@@ -79,8 +79,11 @@ class RequestBuilder:
         >>> audio_data = AudioData(b"", 16_000, 1)
         >>> builder.build_headers(audio_data)
         {'Content-Type': 'audio/x-flac; rate=16000'}
+        >>> audio_data = AudioData(b"", 4_000, 1)
+        >>> builder.build_headers(audio_data)
+        {'Content-Type': 'audio/x-flac; rate=8000'}
         """
-        rate = audio_data.sample_rate
+        rate = self.to_convert_rate(audio_data.sample_rate) or audio_data.sample_rate
         headers = {"Content-Type": f"audio/x-flac; rate={rate}"}
         return headers
 
