@@ -51,6 +51,31 @@ class AudioSource(object):
     def __exit__(self, exc_type, exc_value, traceback):
         raise NotImplementedError("this is an abstract class")
 
+    def start(self):
+        """
+        Opens the audio source without a context manager, for code that cannot
+        wrap its whole lifetime in a ``with`` block (for example a GUI event
+        handler that starts listening on one click and stops on another).
+
+        This is exactly ``__enter__``: ``source.start()`` followed later by
+        ``source.stop()`` does the same work as ``with source: ...``. The
+        caller is responsible for calling ``stop()`` (or ``close()``), even
+        when an exception is raised in between.
+        """
+        return self.__enter__()
+
+    def stop(self):
+        """
+        Closes the audio source opened with ``start()`` (or ``__enter__``).
+        Safe to call when the source was never opened or is already closed.
+        """
+        if getattr(self, "stream", None) is not None:
+            self.__exit__(None, None, None)
+
+    # ``close`` is the name file-like objects use, and the one asked for in
+    # https://github.com/Uberi/speech_recognition/issues/841
+    close = stop
+
 
 class Microphone(AudioSource):
     """
