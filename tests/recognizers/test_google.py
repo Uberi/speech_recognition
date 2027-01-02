@@ -12,6 +12,37 @@ MODULE_UNDER_TEST = "speech_recognition.recognizers.google"
 class RequestBuilderTestCase(TestCase):
     CLASS_UNDER_TEST = f"{MODULE_UNDER_TEST}.RequestBuilder"
 
+    def test_build_headers_uses_encoded_sample_rate(self):
+        sut = google.RequestBuilder(
+            endpoint="", key="", language="", filter_level=0
+        )
+        for input_rate, expected_rate in ((4000, 8000), (8000, 8000), (16000, 16000)):
+            with self.subTest(input_rate=input_rate):
+                audio_data = AudioData(b"", input_rate, 2)
+                self.assertEqual(
+                    sut.build_headers(audio_data),
+                    {"Content-Type": f"audio/x-flac; rate={expected_rate}"},
+                )
+
+    def test_build_content_type_matches_flac_sample_rate(self):
+        sut = google.RequestBuilder(
+            endpoint="https://example.com/recognize", key="", language="", filter_level=0
+        )
+        audio_data = AudioData(b"\x00\x00\x01\x00" * 100, 4000, 2)
+
+        request = sut.build(audio_data)
+
+        flac_data = request.data
+        assert isinstance(flac_data, bytes)
+        self.assertEqual(flac_data[:4], b"fLaC")
+        self.assertEqual(flac_data[4] & 0x7F, 0)  # STREAMINFO
+        # STREAMINFO packs the sample rate into 20 bits at byte offset 18.
+        encoded_rate = int.from_bytes(flac_data[18:21], "big") >> 4
+        self.assertEqual(encoded_rate, 8000)
+        self.assertEqual(
+            request.get_header("Content-type"), f"audio/x-flac; rate={encoded_rate}"
+        )
+
     @patch(f"{MODULE_UNDER_TEST}.Request")
     @patch(f"{CLASS_UNDER_TEST}.build_data")
     @patch(f"{CLASS_UNDER_TEST}.build_headers")
